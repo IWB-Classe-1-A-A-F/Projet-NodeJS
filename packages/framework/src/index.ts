@@ -25,3 +25,10 @@ export {
   type CompiledPattern,
   type RouteParams,
 } from "./routing/pattern.ts";
+export {
+  Route,
+  RouteDefinition,
+  RouteRegistrationError,
+  Router,
+  type Resolution,
+} from "./routing/router.ts";
