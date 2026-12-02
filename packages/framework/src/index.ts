@@ -19,3 +19,9 @@ export type {
   RouteInfo,
   Schema,
 } from "./contracts.ts";
+export {
+  compilePattern,
+  RoutePatternError,
+  type CompiledPattern,
+  type RouteParams,
+} from "./routing/pattern.ts";
