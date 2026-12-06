@@ -32,6 +32,7 @@ describe("compilePattern : littéraux", () => {
     expect(pattern.match("/aXb/1")).toBeNull();
   });
 
+
    it("compare les littéraux après décodage", () => {
     expect(compilePattern("/a.b").match("/a%2Eb")).toEqual({});
   });

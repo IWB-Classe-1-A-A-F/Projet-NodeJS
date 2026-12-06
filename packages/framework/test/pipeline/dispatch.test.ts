@@ -158,6 +158,7 @@ describe("dispatcher : 404 et 405 normalisés", () => {
     const result = await dispatch(request({ method: "DELETE", path: "/journeys" }));
 
     expect(result.status).toBe(405);
+
     expect(result.headers).toEqual({ Allow: "GET, POST", "Content-Type": "application/json; charset=utf-8" });
     expect(parsed(result)).toEqual({
       error: {
@@ -194,6 +195,7 @@ describe("dispatcher : capture des erreurs", () => {
 
     expect(result.status).toBe(500);
     expect(JSON.stringify(result.body)).not.toContain("pg");
+
     expect(parsed(result)).toEqual({
       error: { code: "INTERNAL_ERROR", message: "Erreur interne du serveur" },
     });
