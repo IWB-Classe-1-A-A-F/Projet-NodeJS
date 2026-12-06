@@ -1,8 +1,8 @@
-// Détail d'un carnet, en deux versions  :
+// Détail d'un carnet , en deux versions  :
 // - v1 : le carnet, ses étapes triées par position, son auteur et le nombre de commentaires ;
 // - v2 : la même chose, plus les tags et la première page des commentaires, en une seule réponse.
 // Un carnet inexistant ET un carnet privé d'une autre personne donnent la même 404 :
-// on ne révèle jamais l'existence d'une ressource à quelqu'un qui n'y a pas accès (2.9).
+// on ne révèle jamais l'existence d'une ressource à quelqu'un qui n'y a pas accès .
 import { escapeHtml, from, HttpError, readRow, type Database, type Handler } from "@projet/framework";
 import { json } from "../http/reply.ts";
 import { visibleTo, type ApiVersion } from "./list.ts";
@@ -10,13 +10,13 @@ import { visibleTo, type ApiVersion } from "./list.ts";
 /** Nombre de commentaires inclus dans le détail v2 ; la suite se lit sur la route des commentaires. */
 export const COMMENTS_IN_DETAIL = 20;
 
-const notFound = (): HttpError => new HttpError(404, "NOT_FOUND", "Carnet introuvable");
+export const notFound = (): HttpError => new HttpError(404, "NOT_FOUND", "Carnet introuvable");
 
 /** Plus grande valeur d'une colonne `integer` PostgreSQL. */
 const MAX_ID = 2_147_483_647;
 
 /** L'identifiant vient de l'URL : ce qui n'est pas un entier entre 1 et MAX_ID ne peut désigner aucun carnet. */
-const parseJourneyId = (raw: string | undefined): number => {
+export const parseJourneyId = (raw: string | undefined): number => {
   const id = Number(raw);
   if (raw === undefined || !/^\d+$/.test(raw) || id < 1 || id > MAX_ID) throw notFound();
   return id;
@@ -72,8 +72,8 @@ const stepsOf = (db: Database, journeyId: number) =>
     },
   );
 
-/** La vue visible_comments exclut les commentaires supprimés (3.4). */
-const commentCountOf = async (db: Database, journeyId: number): Promise<number> =>
+/** La vue visible_comments exclut les commentaires supprimés . */
+export const commentCountOf = async (db: Database, journeyId: number): Promise<number> =>
   (await db.first(
     from("visible_comments").selectAggregate("COUNT", "*", "total").where("journey_id", "=", journeyId),
     (raw) => readRow(raw).number("total"),
@@ -84,8 +84,8 @@ const tagsOf = (db: Database, journeyId: number) =>
     readRow(raw).string("tag"),
   );
 
-/** Première page des commentaires, du plus ancien au plus récent. */
-const firstComments = (db: Database, journeyId: number) =>
+/** Une page de commentaires visibles, du plus ancien au plus récent . */
+export const commentsPage = (db: Database, journeyId: number, limit: number, offset: number) =>
   db.all(
     from("visible_comments", "c")
       .select("c.id", "c.content", "c.created_at")
@@ -95,13 +95,14 @@ const firstComments = (db: Database, journeyId: number) =>
       .where("c.journey_id", "=", journeyId)
       .orderBy("c.created_at", "ASC")
       .orderBy("c.id", "ASC")
-      .limit(COMMENTS_IN_DETAIL),
+      .limit(limit)
+      .offset(offset),
     (raw) => {
       const row = readRow(raw);
       const content = row.string("content");
       return {
         id: row.number("id"),
-        // Texte brut tel qu'écrit, et version échappée prête pour un affichage HTML .
+        // Texte brut tel qu'écrit, et version échappée prête pour un affichage HTML.
         content,
         contentHtml: escapeHtml(content),
         createdAt: row.date("created_at").toISOString(),
@@ -125,7 +126,7 @@ export const showJourney =
       return json(200, { data: { ...journey, commentCount, steps } });
     }
 
-    const [tags, comments] = await Promise.all([tagsOf(db, id), firstComments(db, id)]);
+    const [tags, comments] = await Promise.all([tagsOf(db, id), commentsPage(db, id, COMMENTS_IN_DETAIL, 0)]);
     return json(200, {
       data: {
         ...journey,
