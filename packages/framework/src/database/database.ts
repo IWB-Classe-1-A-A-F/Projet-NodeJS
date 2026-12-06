@@ -1,5 +1,6 @@
 import pg from "pg";
-import { DatabaseError } from "./rows.ts";
+import { runMigrations, type Migration } from "./migrations.ts";
+import { DatabaseError, pgCode } from "./rows.ts";
 import type { CompiledQuery } from "./sql-parts.ts";
 
 /** Tout ce qui sait se transformer en SQL : SelectQuery, InsertQuery, UpdateQuery, DeleteQuery. */
@@ -21,7 +22,9 @@ export type Executor = {
 export type Database = Executor & {
   /** Exécute `work` dans une transaction : COMMIT si tout réussit, ROLLBACK à la moindre erreur. */
   readonly transaction: <T>(work: (tx: Executor) => Promise<T>) => Promise<T>;
-  /** Ferme toutes les connexions (arrêt propre du kernel,. */
+  /** Applique les migrations pas encore passées et renvoie leurs noms. */
+  readonly migrate: (migrations: readonly Migration[]) => Promise<readonly string[]>;
+  /** Ferme toutes les connexions (arrêt propre du kernel, §2.12). */
   readonly close: () => Promise<void>;
 };
 
@@ -36,12 +39,6 @@ export type PoolLike = ClientLike & {
   end: () => Promise<void>;
 };
 
-/** Récupère le code SQLSTATE d'une erreur pg, sans faire confiance à sa forme. */
-const pgCode = (error: unknown): string | undefined =>
-  typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
-    ? error.code
-    : undefined;
-
 /** Construit les trois opérations sur une connexion (pool ou client de transaction). */
 const executorFor = (connection: ClientLike): Executor => {
   const execute = async (query: Buildable): Promise<QueryResultLike> => {
@@ -49,7 +46,7 @@ const executorFor = (connection: ClientLike): Executor => {
     try {
       return await connection.query(text, [...values]);
     } catch (error) {
-      // Le message du pilote reste dans `cause`, jamais dans le message exposé.
+      // Le message du pilote reste dans `cause`, jamais dans le message exposé (§2.9).
       throw new DatabaseError("La requête a échoué", pgCode(error), { cause: error });
     }
   };
@@ -83,6 +80,8 @@ export const createDatabase = (pool: PoolLike): Database => ({
       client.release();
     }
   },
+
+  migrate: (migrations) => runMigrations(pool, migrations),
 
   close: () => pool.end(),
 });
