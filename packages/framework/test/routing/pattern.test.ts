@@ -25,15 +25,21 @@ describe("compilePattern : littéraux", () => {
     expect(compilePattern("/a/b").match("/a")).toBeNull();
   });
 
-  it("échappe les caractères spéciaux des littéraux", () => {
-    const pattern = compilePattern("/a+b/{id}");
+    it("échappe les caractères spéciaux des littéraux", () => {
+    const pattern = compilePattern("/a.b/{id}");
 
-    expect(pattern.match("/a+b/1")).toEqual({ id: "1" });
-    expect(pattern.match("/aab/1")).toBeNull();
+    expect(pattern.match("/a.b/1")).toEqual({ id: "1" });
+    expect(pattern.match("/aXb/1")).toBeNull();
   });
 
   it("compare les littéraux après décodage", () => {
-    expect(compilePattern("/café").match("/caf%C3%A9")).toEqual({});
+    expect(compilePattern("/a.b").match("/a%2Eb")).toEqual({});
+  });
+
+  it("refuse les littéraux qui ne sont pas sûrs en URL", () => {
+    expect(() => compilePattern("/café")).toThrow(/caractère non autorisé/);
+    expect(() => compilePattern("/a b")).toThrow(RoutePatternError);
+    expect(() => compilePattern("/a%20b")).toThrow(/caractère non autorisé/);
   });
 
   it("expose la source, la liste des paramètres et le caractère statique", () => {

@@ -139,6 +139,7 @@ describe("contrats : HttpError et AppConfig", () => {
       rateLimitWindowMs: 60_000,
       compressionMinBytes: 1024,
       bodyLimitBytes: 1_048_576,
+      securityHeaders: { "x-content-type-options": "nosniff" },
       apiDefaultVersion: "v1",
     };
 
