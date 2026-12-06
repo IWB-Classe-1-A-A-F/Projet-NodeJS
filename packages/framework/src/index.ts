@@ -37,3 +37,11 @@ export {
   type Resolution,
   type RouterOptions,
 } from "./routing/router.ts";
+export { compose } from "./pipeline/compose.ts";
+export {
+  createDispatcher,
+  type Dispatcher,
+  type DispatcherOptions,
+  type RequestBase,
+} from "./pipeline/dispatch.ts";
+export { errorReply, INTERNAL_ERROR_MESSAGE, toErrorReply } from "./pipeline/error-handler.ts";

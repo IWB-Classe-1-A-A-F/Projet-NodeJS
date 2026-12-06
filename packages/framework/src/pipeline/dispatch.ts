@@ -1,0 +1,95 @@
+// Traitement d'une requête : résolution de la route, puis
+// middlewares globaux → middlewares des groupes (du plus externe au plus interne) → middlewares
+// de la route → contrôleur. Chaque requête produit exactement une Reply ; seule la couche qui
+// écrit dans la socket (le kernel) l'envoie.
+
+import type { Context, Handler, Middleware, Reply } from "../contracts.ts";
+import { HttpError } from "../errors.ts";
+import type { Resolution, RouteDefinition, Router } from "../routing/router.ts";
+import { compose } from "./compose.ts";
+import { errorReply, toErrorReply } from "./error-handler.ts";
+
+export type RequestBase = Omit<Context, "params" | "route" | "user">;
+
+export type DispatcherOptions = {
+  readonly router: Router;
+  /** Middlewares globaux, dans leur ordre d'enregistrement. */
+  readonly middlewares?: readonly Middleware[];
+  readonly production: boolean;
+};
+
+export type Dispatcher = (request: RequestBase) => Promise<Reply>;
+
+type Plan = {
+  readonly context: Context;
+  readonly middlewares: readonly Middleware[];
+  readonly terminal: Handler;
+};
+
+const routeInfo = (route: RouteDefinition): NonNullable<Context["route"]> =>
+  route.routeName === undefined
+    ? { version: route.version }
+    : { name: route.routeName, version: route.version };
+
+const plan = (
+  resolution: Resolution,
+  request: RequestBase,
+  globals: readonly Middleware[],
+): Plan => {
+  if (resolution.kind === "found") {
+    return {
+      context: { ...request, params: resolution.params, route: routeInfo(resolution.route) },
+      middlewares: [...globals, ...resolution.route.middlewares],
+      terminal: resolution.route.handler,
+    };
+  }
+
+  const context: Context = { ...request, params: {} };
+  if (resolution.kind === "not-found") {
+    return {
+      context,
+      middlewares: globals,
+      terminal: async () =>
+        errorReply(new HttpError(404, "NOT_FOUND", "Ressource introuvable")),
+    };
+  }
+
+  const { allow } = resolution;
+  return {
+    context,
+    middlewares: globals,
+    terminal: async () =>
+      errorReply(new HttpError(405, "METHOD_NOT_ALLOWED", "Méthode non autorisée", { allow }), {
+        Allow: allow.join(", "),
+      }),
+  };
+};
+
+export const createDispatcher = (options: DispatcherOptions): Dispatcher => {
+  const { router, production } = options;
+  const globals = options.middlewares ?? [];
+
+  return async (request) => {
+    const { context, middlewares, terminal } = plan(
+      router.resolve(request.method, request.path),
+      request,
+      globals,
+    );
+
+    // Une erreur du contrôleur devient une réponse : les middlewares la voient passer au retour.
+    const guarded: Handler = async (ctx) => {
+      try {
+        return await terminal(ctx);
+      } catch (error) {
+        return toErrorReply(error, production);
+      }
+    };
+
+    // Une exception levée par un middleware (avant ou après `next`) est rattrapée ici.
+    try {
+      return await compose(middlewares, guarded)(context);
+    } catch (error) {
+      return toErrorReply(error, production);
+    }
+  };
+};
