@@ -45,3 +45,17 @@ export {
   type RequestBase,
 } from "./pipeline/dispatch.ts";
 export { errorReply, INTERNAL_ERROR_MESSAGE, toErrorReply } from "./pipeline/error-handler.ts";
+export { escapeHtml } from "./response/escape.ts";
+export {
+  builtinSerializers,
+  createSerialize,
+  htmlSerializer,
+  jsonSerializer,
+  RAW_FORMAT,
+  textSerializer,
+  xmlSerializer,
+  type Serialized,
+  type SerializedBody,
+  type Serializer,
+  type SerializerMap,
+} from "./response/serializers.ts";
