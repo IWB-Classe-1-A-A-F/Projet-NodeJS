@@ -19,7 +19,7 @@ export type ApiVersion = "v1" | "v2";
  * Ce que la personne a le droit de voir : les carnets publics, plus ses propres carnets privés
  * si elle est connectée (l'utilisateur sera rempli par le middleware d'authentification).
  */
-const visibleTo = (query: SelectQuery, user: AuthenticatedUser | undefined): SelectQuery =>
+export const visibleTo = (query: SelectQuery, user: AuthenticatedUser | undefined): SelectQuery =>
   user === undefined
     ? query.where("j.visibility", "=", "public")
     : query.whereAny([
