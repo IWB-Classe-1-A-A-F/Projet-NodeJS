@@ -30,7 +30,8 @@ export type Context<P = Record<string, string>, B = unknown> = {
   readonly body: B;
   readonly headers: Readonly<Record<string, string | undefined>>;
   readonly ip: string;
-  readonly user?: AuthenticatedUser;
+  readonly ip: string;
+  user?: AuthenticatedUser;
   readonly route?: RouteInfo;
 };
 
@@ -74,4 +75,5 @@ export type AppConfig = {
   readonly compressionMinBytes: number;
   readonly bodyLimitBytes: number;
   readonly apiDefaultVersion: string;
+  readonly securityHeaders: Readonly<Record<string, string>>;
 };
