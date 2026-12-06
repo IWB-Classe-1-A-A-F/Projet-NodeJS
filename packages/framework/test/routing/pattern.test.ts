@@ -25,14 +25,14 @@ describe("compilePattern : littéraux", () => {
     expect(compilePattern("/a/b").match("/a")).toBeNull();
   });
 
-    it("échappe les caractères spéciaux des littéraux", () => {
+  it("échappe les caractères spéciaux des littéraux", () => {
     const pattern = compilePattern("/a.b/{id}");
 
     expect(pattern.match("/a.b/1")).toEqual({ id: "1" });
     expect(pattern.match("/aXb/1")).toBeNull();
   });
 
-  it("compare les littéraux après décodage", () => {
+   it("compare les littéraux après décodage", () => {
     expect(compilePattern("/a.b").match("/a%2Eb")).toEqual({});
   });
 
