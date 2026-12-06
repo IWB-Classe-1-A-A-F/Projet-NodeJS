@@ -12,7 +12,7 @@ import {
 } from "../../src/index.ts";
 
 describe("loadMigrations", () => {
-  // Un dossier temporaire neuf par test, supprimé ensuite : aucun test ne dépend d'un autre (§2.10).
+  // Un dossier temporaire neuf par test, supprimé ensuite : aucun test ne dépend d'un autre.
   let directory = "";
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), "migrations-"));

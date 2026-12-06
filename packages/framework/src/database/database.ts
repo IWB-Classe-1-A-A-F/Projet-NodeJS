@@ -24,7 +24,7 @@ export type Database = Executor & {
   readonly transaction: <T>(work: (tx: Executor) => Promise<T>) => Promise<T>;
   /** Applique les migrations pas encore passées et renvoie leurs noms. */
   readonly migrate: (migrations: readonly Migration[]) => Promise<readonly string[]>;
-  /** Ferme toutes les connexions (arrêt propre du kernel, §2.12). */
+  /** Ferme toutes les connexions (arrêt propre du kernel). */
   readonly close: () => Promise<void>;
 };
 
@@ -46,7 +46,7 @@ const executorFor = (connection: ClientLike): Executor => {
     try {
       return await connection.query(text, [...values]);
     } catch (error) {
-      // Le message du pilote reste dans `cause`, jamais dans le message exposé (§2.9).
+      // Le message du pilote reste dans `cause`, jamais dans le message exposé.
       throw new DatabaseError("La requête a échoué", pgCode(error), { cause: error });
     }
   };
