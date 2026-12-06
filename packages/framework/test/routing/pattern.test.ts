@@ -32,6 +32,11 @@ describe("compilePattern : littéraux", () => {
     expect(pattern.match("/aXb/1")).toBeNull();
   });
 
+
+   it("compare les littéraux après décodage", () => {
+    expect(compilePattern("/a.b").match("/a%2Eb")).toEqual({});
+  });
+
   it("refuse les littéraux qui ne sont pas sûrs en URL", () => {
     expect(() => compilePattern("/café")).toThrow(/caractère non autorisé/);
     expect(() => compilePattern("/a b")).toThrow(RoutePatternError);

@@ -28,6 +28,7 @@ const reply = (status: number, body: unknown = null): Reply => ({
 });
 
 const ok: Handler = async () => reply(200, "ok");
+const parsed = (response: Reply): unknown => JSON.parse(String(response.body));
 
 describe("dispatcher : contexte transmis", () => {
   it("transmet les paramètres, la requête et la route résolue (nom et version)", async () => {
@@ -143,8 +144,7 @@ describe("dispatcher : 404 et 405 normalisés", () => {
     const result = await dispatch(request({ path: "/inconnu" }));
 
     expect(result.status).toBe(404);
-    expect(result.body).toEqual({ error: { code: "NOT_FOUND", message: "Ressource introuvable" } });
-    expect(status).toBe(404);
+    expect(parsed(result)).toEqual({ error: { code: "NOT_FOUND", message: "Ressource introuvable" } });    expect(status).toBe(404);
     expect(seen?.route).toBeUndefined();
     expect(seen?.params).toEqual({});
   });
@@ -158,8 +158,9 @@ describe("dispatcher : 404 et 405 normalisés", () => {
     const result = await dispatch(request({ method: "DELETE", path: "/journeys" }));
 
     expect(result.status).toBe(405);
-    expect(result.headers).toEqual({ Allow: "GET, POST" });
-    expect(result.body).toEqual({
+
+    expect(result.headers).toEqual({ Allow: "GET, POST", "Content-Type": "application/json; charset=utf-8" });
+    expect(parsed(result)).toEqual({
       error: {
         code: "METHOD_NOT_ALLOWED",
         message: "Méthode non autorisée",
@@ -194,7 +195,8 @@ describe("dispatcher : capture des erreurs", () => {
 
     expect(result.status).toBe(500);
     expect(JSON.stringify(result.body)).not.toContain("pg");
-    expect(result.body).toEqual({
+
+    expect(parsed(result)).toEqual({
       error: { code: "INTERNAL_ERROR", message: "Erreur interne du serveur" },
     });
   });
@@ -290,5 +292,122 @@ describe("dispatcher : réponse unique", () => {
 
     expect(result.status).toBe(500);
     expect(calls).toBe(1);
+  });
+});
+describe("dispatcher : formats de réponse", () => {
+  it("sérialise en JSON par défaut et pose le Content-Type", async () => {
+    const router = new Router();
+    router.get("/x", async () => reply(200, { ok: true }));
+    const dispatch = createDispatcher({ router, production: true });
+
+    const result = await dispatch(request({ path: "/x" }));
+
+    expect(result.body).toBe('{"ok":true}');
+    expect(result.headers["Content-Type"]).toBe("application/json; charset=utf-8");
+  });
+
+  it("sert le format demandé par le contrôleur (html, text, xml)", async () => {
+    const router = new Router();
+    router.get("/page", async () => ({ ...reply(200, "<p>x</p>"), format: "html" }));
+    router.get("/note", async () => ({ ...reply(200, "salut"), format: "text" }));
+    router.get("/data", async () => ({ ...reply(200, { a: 1 }), format: "xml" }));
+    const dispatch = createDispatcher({ router, production: true });
+
+    expect((await dispatch(request({ path: "/page" }))).headers["Content-Type"]).toBe(
+      "text/html; charset=utf-8",
+    );
+    expect((await dispatch(request({ path: "/note" }))).body).toBe("salut");
+    expect(String((await dispatch(request({ path: "/data" }))).body)).toContain("<a>1</a>");
+  });
+
+  it("accepte un format fourni par l'application", async () => {
+    const router = new Router();
+    router.get("/export", async () => ({ ...reply(200, ["a", "b"]), format: "csv" }));
+    const dispatch = createDispatcher({
+      router,
+      production: true,
+      serializers: {
+        csv: (body) => ({
+          contentType: "text/csv",
+          body: Array.isArray(body) ? body.join(",") : "",
+        }),
+      },
+    });
+
+    const result = await dispatch(request({ path: "/export" }));
+
+    expect(result.body).toBe("a,b");
+    expect(result.headers["Content-Type"]).toBe("text/csv");
+  });
+
+  it("les middlewares voient la réponse déjà sérialisée au retour", async () => {
+    let seen: unknown;
+    const observe: Middleware = async (_ctx, next) => {
+      const result = await next();
+      seen = result.body;
+      return result;
+    };
+    const router = new Router();
+    router.get("/x", async () => reply(200, { ok: true }));
+    const dispatch = createDispatcher({ router, middlewares: [observe], production: true });
+
+    await dispatch(request({ path: "/x" }));
+
+    expect(seen).toBe('{"ok":true}');
+  });
+
+  it("sérialise aussi la réponse d'un middleware qui court-circuite la chaîne", async () => {
+    const dispatch = createDispatcher({
+      router: new Router(),
+      middlewares: [async () => reply(429, { error: { code: "TOO_MANY_REQUESTS" } })],
+      production: true,
+    });
+
+    const result = await dispatch(request());
+
+    expect(result.status).toBe(429);
+    expect(parsed(result)).toEqual({ error: { code: "TOO_MANY_REQUESTS" } });
+  });
+
+  it("n'envoie pas de corps pour un 204", async () => {
+    const router = new Router();
+    router.delete("/x", async () => reply(204));
+    const dispatch = createDispatcher({ router, production: true });
+
+    const result = await dispatch(request({ method: "DELETE", path: "/x" }));
+
+    expect(result.status).toBe(204);
+    expect(result.body).toBe("");
+  });
+
+  it("transforme un échec de sérialisation en erreur 500 générique", async () => {
+    const circular: Record<string, unknown> = {};
+    circular["self"] = circular;
+    const router = new Router();
+    router.get("/loop", async () => reply(200, circular));
+    router.get("/unknown", async () => ({ ...reply(200, "x"), format: "yaml" }));
+    router.get("/bigint", async () => reply(200, { n: 1n }));
+    const dispatch = createDispatcher({ router, production: true });
+
+    for (const path of ["/loop", "/unknown", "/bigint"]) {
+      const result = await dispatch(request({ path }));
+
+      expect(result.status).toBe(500);
+      expect(parsed(result)).toEqual({
+        error: { code: "INTERNAL_ERROR", message: "Erreur interne du serveur" },
+      });
+    }
+  });
+
+  it("une réponse de middleware non sérialisable devient aussi une erreur 500", async () => {
+    const circular: Record<string, unknown> = {};
+    circular["self"] = circular;
+    const dispatch = createDispatcher({
+      router: new Router(),
+      middlewares: [async () => reply(200, circular)],
+      production: true,
+    });
+
+    expect((await dispatch(request())).status).toBe(500);
   });
 });

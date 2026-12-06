@@ -5,6 +5,7 @@
 
 import type { Context, Handler, Middleware, Reply } from "../contracts.ts";
 import { HttpError } from "../errors.ts";
+import { createSerialize, type SerializerMap } from "../response/serializers.ts";
 import type { Resolution, RouteDefinition, Router } from "../routing/router.ts";
 import { compose } from "./compose.ts";
 import { errorReply, toErrorReply } from "./error-handler.ts";
@@ -16,9 +17,15 @@ export type DispatcherOptions = {
   /** Middlewares globaux, dans leur ordre d'enregistrement. */
   readonly middlewares?: readonly Middleware[];
   readonly production: boolean;
+  /** Formats de réponse supplémentaires (en plus de json, text, html et xml). */
+  readonly serializers?: SerializerMap;
 };
 
-export type Dispatcher = (request: RequestBase) => Promise<Reply>;
+/**
+ * `failure` : la requête n'a pas pu être lue (corps trop gros, JSON invalide) ; elle traverse les
+ * middlewares globaux comme n'importe quelle autre, puis devient cette erreur au format unique.
+ */
+export type Dispatcher = (request: RequestBase, failure?: HttpError) => Promise<Reply>;
 
 type Plan = {
   readonly context: Context;
@@ -68,28 +75,45 @@ const plan = (
 export const createDispatcher = (options: DispatcherOptions): Dispatcher => {
   const { router, production } = options;
   const globals = options.middlewares ?? [];
+  const serialize = createSerialize(options.serializers);
 
-  return async (request) => {
-    const { context, middlewares, terminal } = plan(
-      router.resolve(request.method, request.path),
-      request,
-      globals,
-    );
+  // Sérialise la réponse ; si la sérialisation échoue, la réponse devient une erreur 500.
+  const finalize = (reply: Reply): Reply => {
+    try {
+      return serialize(reply);
+    } catch (error) {
+      return serialize(toErrorReply(error, production));
+    }
+  };
 
-    // Une erreur du contrôleur devient une réponse : les middlewares la voient passer au retour.
+  return async (request, failure) => {
+    const { context, middlewares, terminal } =
+      failure === undefined
+        ? plan(router.resolve(request.method, request.path), request, globals)
+        : {
+            context: { ...request, params: {} },
+            middlewares: globals,
+            terminal: async (): Promise<Reply> => {
+              throw failure;
+            },
+          };
+
+    // Une erreur du contrôleur devient une réponse sérialisée : les middlewares (compression,
+    // journalisation) la voient passer au retour, comme n'importe quelle autre réponse.
     const guarded: Handler = async (ctx) => {
       try {
-        return await terminal(ctx);
+        return finalize(await terminal(ctx));
       } catch (error) {
-        return toErrorReply(error, production);
+        return finalize(toErrorReply(error, production));
       }
     };
 
-    // Une exception levée par un middleware (avant ou après `next`) est rattrapée ici.
+    // Une exception levée par un middleware (avant ou après `next`) est rattrapée ici ; la
+    // réponse d'un middleware qui court-circuite la chaîne est sérialisée ici aussi.
     try {
-      return await compose(middlewares, guarded)(context);
+      return finalize(await compose(middlewares, guarded)(context));
     } catch (error) {
-      return toErrorReply(error, production);
+      return finalize(toErrorReply(error, production));
     }
   };
 };

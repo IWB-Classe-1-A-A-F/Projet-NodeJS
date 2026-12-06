@@ -33,6 +33,14 @@ export class UrlGenerationError extends Error {
 
 const VERSION = /^v\d+$/;
 
+const assertDefaultVersion = (version: string): void => {
+  if (!VERSION.test(version)) {
+    throw new RouteRegistrationError(
+      `version par défaut invalide « ${version} » (attendu : v1, v2...)`,
+    );
+  }
+};
+
 export type RouterOptions = {
   /** Version des routes hors groupe versionné, et version retenue pour un chemin sans préfixe. */
   readonly defaultVersion?: string;
@@ -194,8 +202,8 @@ export class RouteRegistrar {
 }
 
 export class Router {
-  readonly #defaultVersion: string;
-  readonly #root: RouteRegistrar;
+  #defaultVersion: string;
+  #root: RouteRegistrar;
   readonly #routes: RouteDefinition[] = [];
   readonly #shapes = new Set<string>();
   readonly #names = new Map<string, RouteDefinition>();
@@ -205,16 +213,26 @@ export class Router {
 
   constructor(options: RouterOptions = {}) {
     const defaultVersion = options.defaultVersion ?? "v1";
-    if (!VERSION.test(defaultVersion)) {
+    assertDefaultVersion(defaultVersion);
+    this.#defaultVersion = defaultVersion;
+    this.#root = this.#createRoot(defaultVersion);
+  }
+
+  /**
+   * Change la version par défaut (le kernel applique celle de la configuration). Possible
+   * uniquement tant qu'aucune route n'est déclarée : les routes déjà déclarées sont rangées
+   * sous la version qui était par défaut au moment de leur déclaration.
+   */
+  setDefaultVersion(version: string): void {
+    assertDefaultVersion(version);
+    if (version === this.#defaultVersion) return;
+    if (this.#routes.length > 0) {
       throw new RouteRegistrationError(
-        `version par défaut invalide « ${defaultVersion} » (attendu : v1, v2...)`,
+        "la version par défaut ne peut plus changer : des routes sont déjà déclarées",
       );
     }
-    this.#defaultVersion = defaultVersion;
-    this.#root = new RouteRegistrar(
-      (method, path, handler, scope) => this.#register(method, path, handler, scope),
-      { prefix: "", middlewares: [], namePrefix: "", version: defaultVersion, versioned: false },
-    );
+    this.#defaultVersion = version;
+    this.#root = this.#createRoot(version);
   }
 
   get(path: string, handler: Handler): RouteDefinition {
@@ -292,6 +310,13 @@ export class Router {
       : { kind: "method-not-allowed", allow: [...allow].sort() };
   }
 
+  #createRoot(version: string): RouteRegistrar {
+    return new RouteRegistrar(
+      (method, path, handler, scope) => this.#register(method, path, handler, scope),
+      { prefix: "", middlewares: [], namePrefix: "", version, versioned: false },
+    );
+  }
+
   #lookup(method: string, path: string): Resolution {
     const verb = method.toUpperCase();
     const exact = this.#statics.get(path);
@@ -358,20 +383,21 @@ export class Router {
   }
 }
 
-const defaultRouter = new Router();
+/** Registre global de l'application, utilisé par la façade `Route` et par le kernel. */
+export const appRouter = new Router();
 
 /** Façade statique sur le registre global de l'application. */
 export const Route = {
-  get: (path: string, handler: Handler) => defaultRouter.get(path, handler),
-  post: (path: string, handler: Handler) => defaultRouter.post(path, handler),
-  put: (path: string, handler: Handler) => defaultRouter.put(path, handler),
-  patch: (path: string, handler: Handler) => defaultRouter.patch(path, handler),
-  delete: (path: string, handler: Handler) => defaultRouter.delete(path, handler),
+  get: (path: string, handler: Handler) => appRouter.get(path, handler),
+  post: (path: string, handler: Handler) => appRouter.post(path, handler),
+  put: (path: string, handler: Handler) => appRouter.put(path, handler),
+  patch: (path: string, handler: Handler) => appRouter.patch(path, handler),
+  delete: (path: string, handler: Handler) => appRouter.delete(path, handler),
   group: (options: GroupOptions, define: (group: RouteRegistrar) => void) =>
-    defaultRouter.group(options, define),
-  all: () => defaultRouter.all(),
-  named: (name: string) => defaultRouter.named(name),
-  url: (name: string, params?: UrlParams) => defaultRouter.url(name, params),
-  resolve: (method: string, path: string) => defaultRouter.resolve(method, path),
-  clear: () => defaultRouter.clear(),
+    appRouter.group(options, define),
+  all: () => appRouter.all(),
+  named: (name: string) => appRouter.named(name),
+  url: (name: string, params?: UrlParams) => appRouter.url(name, params),
+  resolve: (method: string, path: string) => appRouter.resolve(method, path),
+  clear: () => appRouter.clear(),
 };
