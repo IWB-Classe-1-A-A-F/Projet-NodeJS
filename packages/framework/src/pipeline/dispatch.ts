@@ -21,7 +21,11 @@ export type DispatcherOptions = {
   readonly serializers?: SerializerMap;
 };
 
-export type Dispatcher = (request: RequestBase) => Promise<Reply>;
+/**
+ * `failure` : la requête n'a pas pu être lue (corps trop gros, JSON invalide) ; elle traverse les
+ * middlewares globaux comme n'importe quelle autre, puis devient cette erreur au format unique.
+ */
+export type Dispatcher = (request: RequestBase, failure?: HttpError) => Promise<Reply>;
 
 type Plan = {
   readonly context: Context;
@@ -82,12 +86,17 @@ export const createDispatcher = (options: DispatcherOptions): Dispatcher => {
     }
   };
 
-  return async (request) => {
-    const { context, middlewares, terminal } = plan(
-      router.resolve(request.method, request.path),
-      request,
-      globals,
-    );
+  return async (request, failure) => {
+    const { context, middlewares, terminal } =
+      failure === undefined
+        ? plan(router.resolve(request.method, request.path), request, globals)
+        : {
+            context: { ...request, params: {} },
+            middlewares: globals,
+            terminal: async (): Promise<Reply> => {
+              throw failure;
+            },
+          };
 
     // Une erreur du contrôleur devient une réponse sérialisée : les middlewares (compression,
     // journalisation) la voient passer au retour, comme n'importe quelle autre réponse.
