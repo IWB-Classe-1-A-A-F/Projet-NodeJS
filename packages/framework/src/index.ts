@@ -1,3 +1,21 @@
 // Point d'entrée public du framework : l'application n'importe que d'ici.
 export { HttpError, isHttpError } from "./errors.ts";
 export type { ErrorBody } from "./errors.ts";
+export { QueryBuilderError, quoteIdentifier } from "./database/identifiers.ts";
+export { type Comparison, type CompiledQuery, type Operator } from "./database/sql-parts.ts";
+export { SelectQuery, from, type AggregateFunction, type Direction } from "./database/select-query.ts";
+export { DeleteQuery,InsertQuery,UpdateQuery,deleteFrom,insertInto,update,} from "./database/write-queries.ts";
+export { DatabaseError, PG_ERROR, readRow, type RowReader } from "./database/rows.ts";
+export { createDatabase, openDatabase, type Buildable, type Database, type Executor, type PoolClientLike, type PoolLike, type RowMapper, } from "./database/database.ts";
+export type {
+  AppConfig,
+  AuthenticatedUser,
+  Context,
+  FieldError,
+  Handler,
+  Middleware,
+  ParseResult,
+  Reply,
+  RouteInfo,
+  Schema,
+} from "./contracts.ts";
