@@ -24,11 +24,16 @@ export {
   RoutePatternError,
   type CompiledPattern,
   type RouteParams,
+  type UrlParams,
 } from "./routing/pattern.ts";
 export {
   Route,
   RouteDefinition,
+  RouteRegistrar,
   RouteRegistrationError,
   Router,
+  UrlGenerationError,
+  type GroupOptions,
   type Resolution,
+  type RouterOptions,
 } from "./routing/router.ts";
