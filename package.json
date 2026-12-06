@@ -9,7 +9,8 @@
     "test:watch": "vitest",
     "build": "npm run build -w @projet/api",
     "start": "npm run start -w @projet/api",
-    "check": "npm run typecheck && npm run test && npm run build"
+    "check": "npm run typecheck && npm run test && npm run build",
+    "migrate": "npm run migrate -w @projet/api"
   },
   "workspaces": [
     "packages/*",

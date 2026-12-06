@@ -32,6 +32,12 @@ export type RowReader = {
   readonly dateOrNull: (column: string) => Date | null;
 };
 
+
+export const pgCode = (error: unknown): string | undefined =>
+  typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
+    ? error.code
+    : undefined;
+
 export const readRow = (row: unknown): RowReader => {
   if (!isRecord(row)) {
     throw new DatabaseError("Ligne de résultat invalide");
