@@ -32,6 +32,7 @@ export class UrlGenerationError extends Error {
 }
 
 const VERSION = /^v\d+$/;
+
 const assertDefaultVersion = (version: string): void => {
   if (!VERSION.test(version)) {
     throw new RouteRegistrationError(
@@ -202,6 +203,7 @@ export class RouteRegistrar {
 
 export class Router {
   #defaultVersion: string;
+  #root: RouteRegistrar;
   readonly #routes: RouteDefinition[] = [];
   readonly #shapes = new Set<string>();
   readonly #names = new Map<string, RouteDefinition>();
@@ -213,6 +215,7 @@ export class Router {
     const defaultVersion = options.defaultVersion ?? "v1";
     assertDefaultVersion(defaultVersion);
     this.#defaultVersion = defaultVersion;
+    this.#root = this.#createRoot(defaultVersion);
   }
 
   /**
@@ -222,37 +225,40 @@ export class Router {
    */
   setDefaultVersion(version: string): void {
     assertDefaultVersion(version);
-    if (version !== this.#defaultVersion && this.#routes.length > 0) {
+    if (version === this.#defaultVersion) return;
+    if (this.#routes.length > 0) {
       throw new RouteRegistrationError(
         "la version par défaut ne peut plus changer : des routes sont déjà déclarées",
       );
     }
     this.#defaultVersion = version;
+    this.#root = this.#createRoot(version);
   }
 
   get(path: string, handler: Handler): RouteDefinition {
-    return this.#registrar().get(path, handler);
+    return this.#root.get(path, handler);
   }
 
   post(path: string, handler: Handler): RouteDefinition {
-    return this.#registrar().post(path, handler);
+    return this.#root.post(path, handler);
   }
 
   put(path: string, handler: Handler): RouteDefinition {
-    return this.#registrar().put(path, handler);
+    return this.#root.put(path, handler);
   }
 
   patch(path: string, handler: Handler): RouteDefinition {
-    return this.#registrar().patch(path, handler);
+    return this.#root.patch(path, handler);
   }
 
   delete(path: string, handler: Handler): RouteDefinition {
-    return this.#registrar().delete(path, handler);
+    return this.#root.delete(path, handler);
   }
 
   group(options: GroupOptions, define: (group: RouteRegistrar) => void): void {
-    this.#registrar().group(options, define);
+    this.#root.group(options, define);
   }
+
   all(): readonly RouteDefinition[] {
     return [...this.#routes];
   }
@@ -304,16 +310,10 @@ export class Router {
       : { kind: "method-not-allowed", allow: [...allow].sort() };
   }
 
-    #registrar(): RouteRegistrar {
+  #createRoot(version: string): RouteRegistrar {
     return new RouteRegistrar(
       (method, path, handler, scope) => this.#register(method, path, handler, scope),
-      {
-        prefix: "",
-        middlewares: [],
-        namePrefix: "",
-        version: this.#defaultVersion,
-        versioned: false,
-      },
+      { prefix: "", middlewares: [], namePrefix: "", version, versioned: false },
     );
   }
 
