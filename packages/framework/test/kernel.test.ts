@@ -52,9 +52,10 @@ const fakeDatabase = (options: { failPing?: boolean; failClose?: boolean } = {})
     },
     run: async () => 0,
   };
-  return {
+    return {
     ...executor,
     transaction: (work) => work(executor),
+    migrate: async () => [],
     close: async () => {
       state.closed += 1;
       if (options.failClose === true) throw new Error("close failed");
