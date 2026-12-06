@@ -126,8 +126,8 @@ describe("groupes : préfixe de nom", () => {
       });
     });
 
-    expect(router.named("journeys.index")?.pattern.source).toBe("/journeys");
-    expect(router.named("journeys.steps.index")?.pattern.source).toBe("/journeys/{id}/steps");
+       expect(router.named("journeys.index")?.pattern.source).toBe("/v1/journeys");
+    expect(router.named("journeys.steps.index")?.pattern.source).toBe("/v1/journeys/{id}/steps");
     expect(foundRoute(router, "GET", "/journeys").routeName).toBe("journeys.index");
   });
 
@@ -212,13 +212,13 @@ describe("version par défaut : résolution sans préfixe", () => {
 
     expect(foundRoute(router, "GET", "/journeys").version).toBe("v2");
   });
-
-  it("une route directe est préférée au repli", () => {
+  it("une route sans version et la même route en v1 sont un doublon", () => {
     const router = new Router();
-    const direct = router.get("/journeys", ok);
-    router.group({ version: "v1" }, (group) => group.get("/journeys", ok));
+    router.get("/journeys", ok);
 
-    expect(foundRoute(router, "GET", "/journeys")).toBe(direct);
+    expect(() => router.group({ version: "v1" }, (group) => group.get("/journeys", ok))).toThrow(
+      /déjà déclarée/,
+    );
   });
 
   it("renvoie not-found si ni le chemin ni sa version par défaut n'existent", () => {

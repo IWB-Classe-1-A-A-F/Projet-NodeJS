@@ -26,10 +26,10 @@ describe("compilePattern : littéraux", () => {
   });
 
   it("échappe les caractères spéciaux des littéraux", () => {
-    const pattern = compilePattern("/a+b/{id}");
+    const pattern = compilePattern("/a.b/{id}");
 
-    expect(pattern.match("/a+b/1")).toEqual({ id: "1" });
-    expect(pattern.match("/aab/1")).toBeNull();
+    expect(pattern.match("/a.b/1")).toEqual({ id: "1" });
+    expect(pattern.match("/aXb/1")).toBeNull();
   });
 
   it("compare les littéraux après décodage", () => {
