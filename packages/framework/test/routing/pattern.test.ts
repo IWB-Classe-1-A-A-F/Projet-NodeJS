@@ -25,7 +25,7 @@ describe("compilePattern : littéraux", () => {
     expect(compilePattern("/a/b").match("/a")).toBeNull();
   });
 
-  it("échappe les caractères spéciaux des littéraux", () => {
+    it("échappe les caractères spéciaux des littéraux", () => {
     const pattern = compilePattern("/a.b/{id}");
 
     expect(pattern.match("/a.b/1")).toEqual({ id: "1" });
