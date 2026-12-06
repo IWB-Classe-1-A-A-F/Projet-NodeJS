@@ -8,7 +8,7 @@ import { config } from "./config.ts";
 const directory = fileURLToPath(new URL("../migrations/", import.meta.url));
 
 try {
-  // L'environnement n'est lu que dans config.ts (§2.2) ; on le valide comme le fait le kernel.
+  // L'environnement n'est lu que dans config.ts ; on le valide comme le fait le kernel.
   const { databaseUrl } = validateConfig(config);
   const db = openDatabase({ url: databaseUrl });
   try {

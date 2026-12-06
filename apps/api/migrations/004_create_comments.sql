@@ -1,4 +1,4 @@
--- §3.2 : commentaires d'un carnet
+-- création de la table des commentaires d'un carnet
 CREATE TABLE comments (
   id          integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   journey_id  integer     NOT NULL REFERENCES journeys (id) ON DELETE CASCADE,

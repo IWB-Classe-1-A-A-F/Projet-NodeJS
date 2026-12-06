@@ -6,10 +6,12 @@ import {
   nullCondition,
   orCondition,
   renderConditions,
+  textSearchCondition,
   type CompiledQuery,
   type Comparison,
   type Condition,
   type Operator,
+  type TextSearchLanguage,
 } from "./sql-parts.ts";
 
 export type Direction = "ASC" | "DESC";
@@ -124,6 +126,14 @@ export class SelectQuery {
   /** Au moins une des comparaisons est vraie : `("title" ILIKE $1 OR "summary" ILIKE $2)`. */
   whereAny(comparisons: readonly Comparison[]): SelectQuery {
     return this.#addWhere(orCondition(comparisons));
+  }
+
+  /**
+    * Recherche plein texte sur une ou plusieurs colonnes :
+    * `whereTextSearch(["title", "summary"], "lac montagne")`. Le français est la langue par défaut.
+  */
+  whereTextSearch(columns: readonly string[], text: string, language: TextSearchLanguage = "french"): SelectQuery {
+    return this.#addWhere(textSearchCondition(columns, text, language));
   }
 
   #addWhere(c: Condition): SelectQuery {
