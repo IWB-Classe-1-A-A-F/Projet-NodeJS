@@ -85,6 +85,25 @@ describe("compose : oignon", () => {
     expect(handled).toBe(false);
   });
 
+  it("next(ctx) transmet un contexte enrichi au reste de la chaîne", async () => {
+    const seen: unknown[] = [];
+    const login: Middleware = async (ctx, next) => next({ ...ctx, user: { id: "7", role: "user" } });
+    const spy: Middleware = async (ctx, next) => {
+      seen.push(ctx.user);
+      return next();
+    };
+
+    await compose([login, spy], async (ctx) => {
+      seen.push(ctx.user);
+      return reply(200);
+    })(context);
+
+    expect(seen).toEqual([
+      { id: "7", role: "user" },
+      { id: "7", role: "user" },
+    ]);
+  });
+
   it("laisse remonter une exception levée après next", async () => {
     const failAfter: Middleware = async (_ctx, next) => {
       await next();
