@@ -16,11 +16,11 @@ export const compose = (middlewares: readonly Middleware[], handler: Handler): H
   const rest = compose(tail, handler);
   return async (ctx) => {
     let called = false;
-    return head(ctx, () => {
+    return head(ctx, (nextCtx) => {
       if (called) return Promise.reject(new Error("next() appelé plusieurs fois"));
       called = true;
 
-      const pending = rest(ctx);
+      const pending = rest(nextCtx ?? ctx);
       pending.catch(ignoreRejection);
       return pending;
     });

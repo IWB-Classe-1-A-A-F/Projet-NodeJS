@@ -109,6 +109,9 @@ export {
   type OptionalValidator,
   type Validator,
 } from "./validation/validator.ts";
+export { authenticate, requireAuth, requireRole } from "./security/auth.ts";
+export { passwordHasher, type PasswordHasher } from "./security/password.ts";
+export { signToken, verifyToken, type TokenCheck, type TokenOptions } from "./security/token.ts";
 export {
   createKernel,
   Kernel,
