@@ -101,6 +101,15 @@ export {
 } from "./http/request.ts";
 export { writeReply, type ReplyTarget } from "./http/respond.ts";
 export {
+  v,
+  validate,
+  validated,
+  type Infer,
+  type ObjectOutput,
+  type OptionalValidator,
+  type Validator,
+} from "./validation/validator.ts";
+export {
   createKernel,
   Kernel,
   KernelError,
