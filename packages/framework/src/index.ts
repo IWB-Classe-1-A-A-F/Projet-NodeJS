@@ -112,6 +112,14 @@ export {
 export { authenticate, requireAuth, requireRole } from "./security/auth.ts";
 export { passwordHasher, type PasswordHasher } from "./security/password.ts";
 export { signToken, verifyToken, type TokenCheck, type TokenOptions } from "./security/token.ts";
+export { parseMultipart, type MultipartForm, type UploadedFile } from "./upload/multipart.ts";
+export {
+  createStorage,
+  resolveInside,
+  type Storage,
+  type StorageOptions,
+  type StoredFile,
+} from "./upload/storage.ts";
 export {
   createKernel,
   Kernel,
