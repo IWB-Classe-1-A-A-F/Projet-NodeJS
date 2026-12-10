@@ -41,7 +41,8 @@ export type KernelOptions = {
   readonly config: unknown;
   /** Déclare les routes ; appelée au démarrage, après la validation de la configuration. */
   readonly routes?: (context: RoutesContext) => void | Promise<void>;
-  readonly middlewares?: readonly Middleware[];
+  /** Middlewares globaux, ou fonction qui les construit à partir de la configuration validée. */
+  readonly middlewares?: readonly Middleware[] | ((context: RoutesContext) => readonly Middleware[]);
   readonly serializers?: SerializerMap;
   /** Registre de routes (celui de la façade `Route` par défaut). */
   readonly router?: Router;
@@ -191,12 +192,15 @@ export class Kernel {
       }
 
       router.setDefaultVersion(config.apiDefaultVersion);
-      await this.#options.routes?.({ config, database, ping: () => reachable(database) });
+      const routesContext: RoutesContext = { config, database, ping: () => reachable(database) };
+      await this.#options.routes?.(routesContext);
 
+      const { middlewares } = this.#options;
+      const globals = typeof middlewares === "function" ? middlewares(routesContext) : middlewares;
       const dispatch = createDispatcher({
         router,
         production: config.nodeEnv === "production",
-        ...(this.#options.middlewares === undefined ? {} : { middlewares: this.#options.middlewares }),
+        ...(globals === undefined ? {} : { middlewares: globals }),
         ...(this.#options.serializers === undefined ? {} : { serializers: this.#options.serializers }),
       });
       const context: ServeContext = {
