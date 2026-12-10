@@ -120,6 +120,9 @@ export {
   type StorageOptions,
   type StoredFile,
 } from "./upload/storage.ts";
+export { compression, negotiateEncoding, type Encoding } from "./middlewares/compression.ts";
+export { requestLogger, type LogWriter } from "./middlewares/logger.ts";
+export { rateLimit, type RateLimitOptions } from "./middlewares/rate-limit.ts";
 export {
   createKernel,
   Kernel,
