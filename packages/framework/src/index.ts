@@ -123,6 +123,9 @@ export {
 export { compression, negotiateEncoding, type Encoding } from "./middlewares/compression.ts";
 export { requestLogger, type LogWriter } from "./middlewares/logger.ts";
 export { rateLimit, type RateLimitOptions } from "./middlewares/rate-limit.ts";
+export { cors } from "./middlewares/cors.ts";
+export { securityHeaders } from "./middlewares/security-headers.ts";
+export { createMetrics, type Metrics, type MetricsSnapshot } from "./middlewares/metrics.ts";
 export {
   createKernel,
   Kernel,

@@ -394,6 +394,25 @@ describe("kernel : requêtes", () => {
     expect(seen).toEqual([200, 400]);
   });
 
+  it("construit les middlewares globaux à partir de la configuration validée", async () => {
+    const seen: unknown[] = [];
+    const router = new Router();
+    router.get("/ok", hello);
+    const { kernel } = await boot({
+      router,
+      middlewares: ({ config }) => [
+        async (_ctx, next) => {
+          seen.push(config.port, config.bodyLimitBytes);
+          return next();
+        },
+      ],
+    });
+
+    await send(kernel, { path: "/ok" });
+
+    expect(seen).toEqual([0, 100]);
+  });
+
   it("répond 500 générique en production et détaillé hors production", async () => {
     const failing: Handler = async () => {
       throw new Error("détail technique");
