@@ -18,5 +18,5 @@ export function registerRoutes(context: RoutesContext): void {
   Route.get("/files/{path*}", storage.serve("path")).name("files.show");
 
   userRoutes(Route, { db: context.database, config: context.config, storage });
-  journeyRoutes(Route, context.database);
+  journeyRoutes(Route, { db: context.database, storage });
 }
