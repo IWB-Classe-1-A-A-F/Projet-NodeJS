@@ -9,12 +9,14 @@ import {
   type Middleware,
   type RoutesContext,
 } from "@projet/framework";
+import { metrics } from "./metrics.ts";
 
 export const globalMiddlewares = ({ config }: RoutesContext): readonly Middleware[] => [
   securityHeaders(config),
+  metrics.middleware,
   requestLogger(),
   cors(config),
   rateLimit(config),
   authenticate(config.jwtSecret),
-  compression(config),
+  compression(config, metrics.recordCompression),
 ];
