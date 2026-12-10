@@ -1,4 +1,4 @@
-// Routes des carnets. La même ressource existe en v1 et en v2 (§2.4, §3.3) :
+// Routes des carnets. La même ressource existe en v1 et en v2 :
 // « /journeys » sans version est servi en v1 (version par défaut de la configuration).
 // Lecture : publique (un carnet privé n'est visible que par sa propriétaire connectée).
 // Écriture : connexion obligatoire (requireAuth → 401), puis contrôle de la propriétaire (403 / 404).

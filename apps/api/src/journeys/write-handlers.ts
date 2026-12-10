@@ -1,4 +1,4 @@
-// Contrôleurs des écritures (§3.2). Chacun fait trois choses, toujours dans cet ordre :
+// Contrôleurs des écritures . Chacun fait trois choses, toujours dans cet ordre :
 // 1. lire et valider la requête (outils de la partie B : validate, parseMultipart) → 422 ;
 // 2. enregistrer un éventuel fichier (storage.save : nom généré, type vérifié) → 413 / 415 ;
 // 3. appeler la couche des écritures (writes.ts), qui vérifie la propriétaire → 403 / 404.
@@ -99,7 +99,6 @@ const withStoredFile = async <T>(
   }
 };
 
-// ------------------------------------------------------------------ Schémas (§2.6)
 
 const tagsSchema = v.array(v.string({ trim: true, min: 1, max: 30 }), { max: 20 });
 
@@ -233,7 +232,7 @@ export const addCommentHandler =
     return created(ctx, `/journeys/${journeyId}/comments`, id);
   };
 
-/** DELETE /journeys/{journeyId}/comments/{commentId} : suppression logique (§3.4). */
+/** DELETE /journeys/{journeyId}/comments/{commentId} : suppression logique*/
 export const deleteCommentHandler =
   ({ db }: WriteDeps): Handler =>
   async (ctx) => {
