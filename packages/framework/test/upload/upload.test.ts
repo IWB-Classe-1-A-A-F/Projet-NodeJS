@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -108,17 +108,33 @@ describe("multipart", () => {
 
 describe("resolveInside", () => {
   const root = "/srv/uploads";
+  const windows = process.platform === "win32";
 
   it("accepte un chemin dans le répertoire", () => {
-    expect(resolveInside(root, "a.png")).toBe("/srv/uploads/a.png");
-    expect(resolveInside(root, "sub/../b.png")).toBe("/srv/uploads/b.png");
-    expect(resolveInside(root, "..fichier")).toBe("/srv/uploads/..fichier");
+    // resolve() écrit le chemin attendu au format du système qui lance les tests :
+    // /srv/uploads/a.png sous Linux, C:\srv\uploads\a.png sous Windows.
+    expect(resolveInside(root, "a.png")).toBe(resolve(root, "a.png"));
+    expect(resolveInside(root, "sub/../b.png")).toBe(resolve(root, "b.png"));
+    expect(resolveInside(root, "..fichier")).toBe(resolve(root, "..fichier"));
   });
 
   it("refuse tout ce qui sort du répertoire ou le désigne lui-même", () => {
     for (const forged of ["../secret", "a/../../b", "/etc/passwd", "", ".", "..", "../uploads-voisin/x", "a\0.png"]) {
       expect(resolveInside(root, forged)).toBeUndefined();
     }
+  });
+
+  // Sous Windows, l'antislash est un séparateur de chemin : « ..\secret » remonte d'un dossier.
+  it.runIf(windows)("Windows : refuse les remontées avec antislash et les chemins avec lecteur", () => {
+    for (const forged of ["..\\secret", "a\\..\\..\\b", "C:\\Windows\\win.ini", "\\\\serveur\\partage\\x"]) {
+      expect(resolveInside(root, forged)).toBeUndefined();
+    }
+  });
+
+  // Sous Linux, l'antislash est un caractère comme un autre : « ..\secret » est un simple nom de fichier,
+  // qui reste donc dans le répertoire.
+  it.skipIf(windows)("Linux : l'antislash fait partie du nom, le fichier reste dans le répertoire", () => {
+    expect(resolveInside(root, "..\\secret")).toBe(resolve(root, "..\\secret"));
   });
 });
 
