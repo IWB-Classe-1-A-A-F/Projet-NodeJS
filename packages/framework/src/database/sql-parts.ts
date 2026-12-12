@@ -22,6 +22,7 @@ export type Comparison = readonly [column: string, operator: Operator, value: un
  * - any     : `"a" = ANY($1)`, la liste entière est UNE seule valeur liée
  * - or      : `("a" ILIKE $1 OR "b" ILIKE $2)`
  * - text    : recherche plein texte PostgreSQL sur une ou plusieurs colonnes
+
  */
 export type Condition =
   | { readonly kind: "compare"; readonly column: string; readonly operator: Operator; readonly value: unknown }
@@ -42,6 +43,7 @@ export type Condition =
 export type TextSearchLanguage = "french" | "english" | "simple";
 
 const LANGUAGES: ReadonlySet<string> = new Set(["french", "english", "simple"]);
+
 
 export const assertOperator = (operator: string): void => {
   // Le type empêche déjà un mauvais opérateur, mais un opérateur peut venir d'une donnée externe.
@@ -105,6 +107,7 @@ export const textSearchCondition = (
 const searchDocument = (columns: readonly string[]): string =>
   columns.map((column) => `coalesce(${column}, '')`).join(" || ' ' || ");
 
+
 type Rendered = { readonly text: string; readonly values: readonly unknown[] };
 
 const renderOne = (c: Condition, start: number): Rendered => {
@@ -124,6 +127,7 @@ const renderOne = (c: Condition, start: number): Rendered => {
         text: `to_tsvector('${c.language}', ${searchDocument(c.columns)}) @@ plainto_tsquery('${c.language}', $${start})`,
         values: [c.value],
       };
+
   }
 };
 

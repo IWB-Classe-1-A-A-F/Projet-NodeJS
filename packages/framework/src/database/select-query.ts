@@ -11,7 +11,9 @@ import {
   type Comparison,
   type Condition,
   type Operator,
+
   type TextSearchLanguage,
+
 } from "./sql-parts.ts";
 
 export type Direction = "ASC" | "DESC";

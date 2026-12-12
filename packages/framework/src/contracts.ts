@@ -78,4 +78,5 @@ export type AppConfig = {
   readonly bodyLimitBytes: number;
   readonly apiDefaultVersion: string;
   readonly securityHeaders: Readonly<Record<string, string>>;
+
 };

@@ -1,6 +1,7 @@
 import pg from "pg";
 import { runMigrations, type Migration } from "./migrations.ts";
 import { DatabaseError, pgCode } from "./rows.ts";
+
 import type { CompiledQuery } from "./sql-parts.ts";
 
 /** Tout ce qui sait se transformer en SQL : SelectQuery, InsertQuery, UpdateQuery, DeleteQuery. */
@@ -25,6 +26,7 @@ export type Database = Executor & {
   /** Applique les migrations pas encore passées et renvoie leurs noms. */
   readonly migrate: (migrations: readonly Migration[]) => Promise<readonly string[]>;
   /** Ferme toutes les connexions (arrêt propre du kernel). */
+
   readonly close: () => Promise<void>;
 };
 
@@ -80,7 +82,6 @@ export const createDatabase = (pool: PoolLike): Database => ({
       client.release();
     }
   },
-
   migrate: (migrations) => runMigrations(pool, migrations),
 
   close: () => pool.end(),
