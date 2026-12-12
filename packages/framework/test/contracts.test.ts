@@ -139,7 +139,8 @@ describe("contrats : HttpError et AppConfig", () => {
       rateLimitWindowMs: 60_000,
       compressionMinBytes: 1024,
       bodyLimitBytes: 1_048_576,
-      apiDefaultVersion: "v1",
+      securityHeaders: { "x-content-type-options": "nosniff" },
+
     };
 
     expect(config.port).toBe(8000);

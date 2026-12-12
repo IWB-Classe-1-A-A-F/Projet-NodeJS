@@ -38,8 +38,11 @@ export type Handler<P = Record<string, string>, B = unknown> = (
   ctx: Context<P, B>,
 ) => Promise<Reply>;
 
-/** Un middleware renvoie une Reply : testable comme une simple fonction (faux contexte, faux next). */
-export type Middleware = (ctx: Context, next: () => Promise<Reply>) => Promise<Reply>;
+/**
+ * Un middleware renvoie une Reply : testable comme une simple fonction (faux contexte, faux next).
+ * `next(ctx)` transmet un contexte enrichi à la suite (ex. l'utilisateur authentifié).
+ */
+export type Middleware = (ctx: Context, next: (ctx?: Context) => Promise<Reply>) => Promise<Reply>;
 
 export type FieldError = {
   readonly field: string;
@@ -74,4 +77,6 @@ export type AppConfig = {
   readonly compressionMinBytes: number;
   readonly bodyLimitBytes: number;
   readonly apiDefaultVersion: string;
+  readonly securityHeaders: Readonly<Record<string, string>>;
+
 };

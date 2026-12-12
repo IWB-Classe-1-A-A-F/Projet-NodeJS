@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
     "build": "rolldown -c",
-    "start": "node dist/main.js"
+    "start": "node dist/main.js",
+    "migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts"
   },
   "dependencies": {
     "@projet/framework": "^0.1.0",
