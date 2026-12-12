@@ -122,25 +122,25 @@ describe("contrats : HttpError et AppConfig", () => {
   });
 
   it("AppConfig décrit toutes les clés de configuration", () => {
-    const config: AppConfig = {
-      nodeEnv: "test",
-      host: "127.0.0.1",
-      port: 8000,
-      databaseUrl: "postgres://u:p@localhost:5432/db",
-      jwtSecret: "secret",
-      jwtTtlSeconds: 3600,
-      bcryptCost: 4,
-      corsEnabled: false,
-      corsOrigins: [],
-      uploadDir: "./uploads",
-      uploadMaxBytes: 1024,
-      uploadAllowedTypes: ["image/png"],
-      rateLimitMax: 100,
-      rateLimitWindowMs: 60_000,
-      compressionMinBytes: 1024,
-      bodyLimitBytes: 1_048_576,
-      securityHeaders: { "x-content-type-options": "nosniff" },
-
+      const config: AppConfig = {
+        apiDefaultVersion: "v1",
+        nodeEnv: "test",
+        host: "127.0.0.1",
+        port: 8000,
+        databaseUrl: "postgres://u:p@localhost:5432/db",
+        jwtSecret: "secret",
+        jwtTtlSeconds: 3600,
+        bcryptCost: 4,
+        corsEnabled: false,
+        corsOrigins: [],
+        uploadDir: "./uploads",
+        uploadMaxBytes: 1024,
+        uploadAllowedTypes: ["image/png"],
+        rateLimitMax: 100,
+        rateLimitWindowMs: 60_000,
+        compressionMinBytes: 1024,
+        bodyLimitBytes: 1_048_576,
+        securityHeaders: { "x-content-type-options": "nosniff" },
     };
 
     expect(config.port).toBe(8000);
