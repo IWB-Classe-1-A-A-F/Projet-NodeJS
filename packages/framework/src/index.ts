@@ -141,3 +141,13 @@ export {
   type SignalSource,
 } from "./kernel.ts";
 
+export { createPauseSwitch, type PauseSwitch } from "./cli/pause.ts";
+export {
+  runConsole,
+  ServerConsole,
+  type ConsoleOptions,
+  type ConsoleState,
+  type ListenTarget,
+  type RunConsoleOptions,
+  type ServerControl,
+} from "./cli/console.ts";

@@ -10,7 +10,8 @@
     "build": "npm run build -w @projet/api",
     "start": "npm run start -w @projet/api",
     "check": "npm run typecheck && npm run test && npm run build",
-    "migrate": "npm run migrate -w @projet/api"
+    "migrate": "npm run migrate -w @projet/api",
+    "console": "npm run console -w @projet/api"
   },
   "workspaces": [
     "packages/*",
