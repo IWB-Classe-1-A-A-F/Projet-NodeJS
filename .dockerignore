@@ -1,0 +1,19 @@
+# Secrets : uniquement par variables d'environnement
+.env
+
+
+# Dépendances et sorties : réinstallées et reconstruites dans l'image
+node_modules
+**/node_modules
+**/dist
+coverage
+
+# Fichiers téléversés et données locales 
+storage
+uploads
+
+# Inutiles à l'image
+.git
+*.md
+compose*.yaml*
+desktop.ini

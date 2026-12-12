@@ -22,6 +22,8 @@ ENV NODE_ENV=production
 WORKDIR /home/node/app
 COPY --chown=node:node --from=build /home/node/app/apps/api/dist ./dist
 COPY --chown=node:node --from=build /home/node/app/apps/api/migrations ./migrations
+# Dossier des fichiers téléversés, accessible en écriture par l'utilisateur non-root (§2.8, §2.12)
+RUN mkdir -p /home/node/app/storage/uploads && chown -R node:node /home/node/app/storage
 USER node
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \

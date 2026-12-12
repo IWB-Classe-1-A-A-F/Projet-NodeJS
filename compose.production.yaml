@@ -1,0 +1,71 @@
+# Déploiement de production : `docker compose -f compose.production.yaml up -d --build --wait`
+# Toutes les valeurs propres au serveur (domaine, mots de passe, secret) viennent du fichier .env du serveur.
+name: carnet
+
+services:
+  # Reverse proxy : HTTPS sur le nom de domaine, certificat Let's Encrypt obtenu et renouvelé automatiquement.
+  # Le certificat est demandé par le port 443 lui-même (TLS challenge) : le port 80 n'est pas nécessaire.
+  traefik:
+    image: traefik:v3.7
+    restart: unless-stopped
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.websecure.address=:443"
+      - "--certificatesresolvers.letsencrypt.acme.tlschallenge=true"
+      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?ACME_EMAIL manquant dans .env}"
+      - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+    ports:
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+
+  api:
+    build:
+      dockerfile: Dockerfile
+      target: production
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "8000"
+      UPLOAD_DIR: /home/node/app/storage/uploads
+    volumes:
+      # Fichiers téléversés (avatars, couvertures, photos) : conservés d'un redémarrage à l'autre.
+      - uploads:/home/node/app/storage/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    # Laisse aux requêtes en cours le temps de se terminer à l'arrêt (arrêt gracieux).
+    stop_grace_period: 30s
+    # Pas de « ports » : l'API n'est joignable qu'à travers Traefik, en HTTPS.
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.carnet-api.rule: "Host(`${API_DOMAIN:?API_DOMAIN manquant dans .env}`)"
+      traefik.http.routers.carnet-api.entrypoints: websecure
+      traefik.http.routers.carnet-api.tls.certresolver: letsencrypt
+      traefik.http.services.carnet-api.loadbalancer.server.port: "8000"
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB manquant dans .env}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER manquant dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+    # Pas de « ports » : la base n'est pas exposée publiquement.
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+# Volumes nommés : les données survivent aux redémarrages et aux mises à jour des conteneurs.
+volumes:
+  pgdata:
+  uploads:
+  letsencrypt:
